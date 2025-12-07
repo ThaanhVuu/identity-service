@@ -1,0 +1,10 @@
+.gradle
+.idea
+**/*.class
+**/build/
+**/target/
+**/*.log
+**/*.tmp
+
+**/*.yaml
+!**/example.yaml
