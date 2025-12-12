@@ -56,7 +56,7 @@ public class AuthService implements IAuthService{
             throw new AppException(ErrorStatus.INVALID_CREDENTIALS);
 
         if(user.getStatus() == Status.INACTIVE || user.getStatus() == Status.LOCK){
-            throw new
+            throw new AppException(ErrorStatus.USER_INVALID);
         }
 
         try {
