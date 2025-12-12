@@ -9,6 +9,7 @@ public enum ErrorStatus {
     //user
     USER_NOT_FOUND("User not found", HttpStatus.NOT_FOUND),
     USER_EXISTED("User existed", HttpStatus.CONFLICT),
+    USER_INVALID("User is inactive or block", HttpStatus.FORBIDDEN),
 
     //auth
     INSUFFICIENT("Insufficient resource access privileges", HttpStatus.UNAUTHORIZED),

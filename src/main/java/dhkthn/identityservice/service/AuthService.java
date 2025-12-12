@@ -6,6 +6,7 @@ import dhkthn.identityservice.dto.request.SignUpRequest;
 import dhkthn.identityservice.dto.request.UserInsertRequest;
 import dhkthn.identityservice.dto.response.TokenPair;
 import dhkthn.identityservice.dto.response.UserAndToken;
+import dhkthn.identityservice.entity.Status;
 import dhkthn.identityservice.entity.User;
 import dhkthn.identityservice.exception.AppException;
 import dhkthn.identityservice.exception.ErrorStatus;
@@ -53,6 +54,10 @@ public class AuthService implements IAuthService{
 
         if(!this.encoder.matches(request.password(), user.getPassword()))
             throw new AppException(ErrorStatus.INVALID_CREDENTIALS);
+
+        if(user.getStatus() == Status.INACTIVE || user.getStatus() == Status.LOCK){
+            throw new
+        }
 
         try {
             return TokenPair.builder()
