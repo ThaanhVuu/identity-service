@@ -11,6 +11,7 @@ public enum ErrorStatus {
     USER_EXISTED("User existed", HttpStatus.CONFLICT),
 
     //auth
+    INSUFFICIENT("Insufficient resource access privileges", HttpStatus.UNAUTHORIZED),
     INVALID_CREDENTIALS("Invalid credential", HttpStatus.UNAUTHORIZED),
     INVALID_TOKEN("Invalid token signature or format.", HttpStatus.UNAUTHORIZED),
     TOKEN_INTERNAL_SERVER_ERROR("An internal error occurred while processing the token.", HttpStatus.INTERNAL_SERVER_ERROR),

@@ -9,6 +9,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import dhkthn.identityservice.dto.request.SignUpRequest;
 import dhkthn.identityservice.dto.request.UserInsertRequest;
+import dhkthn.identityservice.entity.BlackToken;
 import dhkthn.identityservice.entity.Role;
 import dhkthn.identityservice.entity.Status;
 import dhkthn.identityservice.entity.User;
@@ -38,6 +39,9 @@ public class JwtUtils implements IJwtUtils {
 
     @Value("${jwt.valid-duration}")
     private int ACCESS_EXP;
+
+    @Value("${jwt.refresh-duration}")
+    private int REFRESH_EXP;
 
     private boolean isExpired(SignedJWT signedJWT) throws ParseException {
         return signedJWT.getJWTClaimsSet().getExpirationTime().before(new Date());
@@ -100,13 +104,47 @@ public class JwtUtils implements IJwtUtils {
     }
 
     @Override
+    public String generateAccessToken(User user) throws JOSEException {
+        Map<String, Object> build = Map.of(
+                "userId", user.getId(),
+                "email", user.getEmail(),
+                "username", user.getUsername(),
+                "scope", user.getRole().name()
+        );
+
+        return generateToken(build, TokenType.ACCESS, this.ACCESS_EXP);
+    }
+
+    @Override
+    public String generateRefreshToken(User user) throws JOSEException {
+        Map<String, Object> build = Map.of(
+                "userId", user.getId(),
+                "email", user.getEmail(),
+                "username", user.getUsername(),
+                "scope", user.getRole().name()
+        );
+
+        return generateToken(build, TokenType.REFRESH, this.REFRESH_EXP);
+    }
+
+    @Override
+    public boolean validateRefreshToken(String token) throws ParseException, JOSEException {
+        return validateToken(token, TokenType.REFRESH);
+    }
+
+    @Override
     public boolean validateSignUpToken(String token) throws ParseException, JOSEException {
         return validateToken(token, TokenType.SIGN_UP);
     }
 
     @Override
-    public UserInsertRequest buildUserFromToken(String token) throws ParseException {
-        SignedJWT signedJWT = SignedJWT.parse(token);
+    public boolean validateAccessToken(String token) throws ParseException, JOSEException {
+        return validateToken(token, TokenType.ACCESS);
+    }
+
+    @Override
+    public UserInsertRequest buildUserFromToken(String token) throws ParseException, JOSEException {
+        SignedJWT signedJWT = this.parseAndVerifyToken(token);
         return UserInsertRequest.builder()
                 .email(signedJWT.getJWTClaimsSet().getClaimAsString("email"))
                 .username(signedJWT.getJWTClaimsSet().getClaimAsString("username"))
@@ -114,5 +152,37 @@ public class JwtUtils implements IJwtUtils {
                 .role(Role.USER)
                 .status(Status.ACTIVE)
                 .build();
+    }
+
+    @Override
+    public UUID getUserId(String token) throws ParseException, JOSEException {
+        SignedJWT signedJWT = this.parseAndVerifyToken(token);
+        return UUID.fromString(signedJWT.getJWTClaimsSet().getClaimAsString("userId"));
+    }
+
+    @Override
+    public void revoke(String token) throws ParseException, JOSEException {
+        SignedJWT signedJWT = this.parseAndVerifyToken(token);
+
+        BlackToken blackToken = BlackToken.builder()
+                .id(UUID.fromString(signedJWT.getJWTClaimsSet().getJWTID()))
+                .expiryTime(signedJWT.getJWTClaimsSet().getExpirationTime())
+                .issueTime(signedJWT.getJWTClaimsSet().getIssueTime())
+                .userId(UUID.fromString(signedJWT.getJWTClaimsSet().getClaimAsString("userId")))
+                .build();
+
+        this.blackTokenRepository.save(blackToken);
+    }
+
+    @Override
+    public String generateForgetPasswordToken(User user) throws JOSEException {
+        Map<String, Object> build = Map.of(
+                "userId", user.getId());
+        return this.generateToken(build, TokenType.RESET_PASSWORD, ACCESS_EXP);
+    }
+
+    @Override
+    public boolean validateForgetPasswordToken(String token) throws ParseException, JOSEException {
+        return validateToken(token, TokenType.RESET_PASSWORD);
     }
 }

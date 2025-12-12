@@ -84,6 +84,7 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<@NonNull ApiResponse<Void>> deleteUser(@PathVariable UUID id) {
+        this.userService.deleteUser(id);
         return ResponseEntity.ok(
           new ApiResponse<>("Delete user success!")
         );

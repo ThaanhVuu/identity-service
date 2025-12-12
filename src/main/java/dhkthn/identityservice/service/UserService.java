@@ -10,6 +10,7 @@ import dhkthn.identityservice.exception.AppException;
 import dhkthn.identityservice.exception.ErrorStatus;
 import dhkthn.identityservice.repository.UserRepository;
 import dhkthn.identityservice.repository.UserSpecification;
+import dhkthn.identityservice.utils.DistinguishEmailAndUsername;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -34,7 +35,7 @@ public class UserService implements IUserService {
         if (this.checkUserExist(request.username()) || this.checkUserExist(request.email()))
             throw new AppException(ErrorStatus.USER_EXISTED);
 
-        return userRepository.save(
+        return this.userRepository.save(
                 User.builder()
                 .username(request.username())
                 .email(request.email())
@@ -82,7 +83,7 @@ public class UserService implements IUserService {
 
     @Override
     public User getUserByUsernameOrEmail(String username) {
-        Optional<User> result = isEmail(username)
+        Optional<User> result = DistinguishEmailAndUsername.isEmail(username)
                 ? this.userRepository.findByEmail(username)
                 : this.userRepository.findByUsername(username);
 
@@ -106,7 +107,7 @@ public class UserService implements IUserService {
     public User resetPassword(UUID uuid, String newPassword) {
         User user = this.getUserById(uuid);
         user.setPassword(this.passwordEncoder.encode(newPassword));
-        return user;
+        return this.userRepository.save(user);
     }
 
     @Override
@@ -116,13 +117,8 @@ public class UserService implements IUserService {
 
     @Override
     public boolean checkUserExist(String username) {
-        return this.isEmail(username)
+        return DistinguishEmailAndUsername.isEmail(username)
                 ? this.userRepository.existsUserByEmail(username)
                 : this.userRepository.existsUserByUsername(username);
-    }
-
-    private boolean isEmail(String username) {
-        String regex = "^[\\w._%+-]+@\\w+\\.[A-Za-z]{2,}$";
-        return username.matches(regex);
     }
 }

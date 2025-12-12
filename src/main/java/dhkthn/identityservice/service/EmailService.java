@@ -2,6 +2,7 @@ package dhkthn.identityservice.service;
 
 import com.nimbusds.jose.JOSEException;
 import dhkthn.identityservice.dto.request.SignUpRequest;
+import dhkthn.identityservice.dto.response.UserAndToken;
 import dhkthn.identityservice.exception.AppException;
 import dhkthn.identityservice.exception.ErrorStatus;
 import dhkthn.identityservice.utils.EmailTemplateBuilder;
@@ -34,15 +35,15 @@ public class EmailService implements IEmailService{
     @Value("${application.api-endpoint.issuer}")
     private String ISSUER;
 
-    private String buildLink(String token){
-        return "http://" + this.HOST + ":" + this.PORT + "/" + this.VERIFY_ENDPOINT + token;
+    private String buildLink(String token, String endPoint){
+        return "http://" + this.HOST + ":" + this.PORT + "/" + endPoint + token;
     }
 
     @Override
     public void sendVerificationEmail(SignUpRequest request) {
         try {
             String subject = "Verify your email";
-            String linkVerify = this.buildLink(this.jwtUtils.generateSignUpToken(request));
+            String linkVerify = this.buildLink(this.jwtUtils.generateSignUpToken(request), this.VERIFY_ENDPOINT);
             String content = this.emailTemplateBuilder.buildVerificationEmail(request.username(), linkVerify, this.ISSUER);
 
             MimeMessage message = mailSender.createMimeMessage();
@@ -56,16 +57,32 @@ public class EmailService implements IEmailService{
             mailSender.send(message);
 
         } catch (JOSEException e) {
-            log.error("Failed to generate SignUp Token: {}", e.getMessage(), e);
             throw new AppException(ErrorStatus.TOKEN_INTERNAL_SERVER_ERROR);
         } catch (MessagingException e) {
-            log.error("Failed to send verification email to {}: {}", request.email(), e.getMessage(), e);
             throw new AppException(ErrorStatus.EMAIL_SEND_FAILED);
         }
     }
 
     @Override
-    public void sendResetPasswordMail() {
+    public void sendResetPasswordMail(UserAndToken userAndToken) {
+        try {
+            String subject = "Verify your reset password request";
+            String linkVerify = this.buildLink(userAndToken.token(), this.RESET_PASSWORD_ENDPOINT);
+            String content = this.emailTemplateBuilder.
+                    buildResetPasswordEmail(userAndToken.user().getUsername(), linkVerify, this.ISSUER);
 
+            MimeMessage message = mailSender.createMimeMessage();
+
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setTo(userAndToken.user().getEmail());
+            helper.setSubject(subject);
+            helper.setText(content, true);
+
+            mailSender.send(message);
+
+        } catch (MessagingException e) {
+            throw new AppException(ErrorStatus.EMAIL_SEND_FAILED);
+        }
     }
 }

@@ -29,10 +29,10 @@ public class EmailTemplateBuilder {
                 """.formatted(fullName, verifyLink, issuer);
     }
 
-    public String buildResetPasswordEmail(String fullName, String resetPasswordLink, String issuer) {
+    public String buildResetPasswordEmail(String name,String resetPasswordLink, String issuer) {
         return """
                 <div style="font-family: Arial, sans-serif; padding: 20px;">
-                    <h2>Xin chào %s,</h2>
+                    <h2>Xin chào %s</h2>
                     <p>Bạn đã yêu cầu đặt lại mật khẩu.</p>
                     <p>Vui lòng nhấn vào nút dưới đây để đặt lại mật khẩu của bạn:</p>
 
@@ -50,6 +50,6 @@ public class EmailTemplateBuilder {
                     <br>
                     <p>Trân trọng,<br/>%s</p>
                 </div>
-                """.formatted(fullName, resetPasswordLink, issuer);
+                """.formatted(name, resetPasswordLink, issuer);
     }
 }
