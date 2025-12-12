@@ -64,12 +64,6 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder decoderJwt() {
-        SecretKeySpec spec = new SecretKeySpec(SECRET_KEY.getBytes(StandardCharsets.UTF_8), "HS256");
-        return NimbusJwtDecoder.withSecretKey(spec).build();
-    }
-
-    @Bean
     public CorsConfigurationSource configCorsSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedHeaders(List.of("*"));
